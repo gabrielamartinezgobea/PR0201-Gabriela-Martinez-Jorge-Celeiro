@@ -1,0 +1,7 @@
+
+# Archivos con contraseñas y datos privados (protegidos)
+.env
+
+# Archivos temporales
+*.log
+*.tmp

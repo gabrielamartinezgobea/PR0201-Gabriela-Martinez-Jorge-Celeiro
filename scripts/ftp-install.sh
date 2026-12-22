@@ -1,77 +1,63 @@
 #!/bin/bash
-
-# Instalacion y configuracion del servidor FTP
-# Practica PR0201 - Gabriela Martinez
-
 set -e
 
-# Comprobar que el script se ejecuta como administrador
+echo "=== PR0201 - Servidor FTP de Gabriela Martinez ==="
+
+# Comprobar que se ejecuta como administrador
 if [ "$EUID" -ne 0 ]; then
-    echo "Ejecuta este script con sudo."
+    echo "Ejecuta el script con sudo."
     exit 1
 fi
 
-echo "=== INSTALACION DEL SERVIDOR FTP PR0201 ==="
-
-# 1. Instalar paquetes
+# Instalar los paquetes necesarios
 apt update
-apt install -y vsftpd ufw
+apt install vsftpd ufw -y
 
-# 2. Crear grupos
-groupadd -f ftp_admins
-groupadd -f ftp_editores
-groupadd -f ftp_invitados
+# Crear los grupos
+for grupo in ftp_admins ftp_editores ftp_invitados; do
+    getent group "$grupo" >/dev/null || groupadd "$grupo"
+done
 
-# 3. Crear usuarios si no existen
-if ! id admin_web &>/dev/null; then
-    useradd -m -s /bin/bash -g ftp_admins admin_web
-fi
+# Crear los usuarios si no existen
+id admin_web >/dev/null 2>&1 || useradd -M -d /var/www/html -s /bin/bash admin_web
+id editor_web >/dev/null 2>&1 || useradd -M -d /home/editor_web/ftp -s /bin/bash editor_web
+id invitado_ftp >/dev/null 2>&1 || useradd -M -d /srv/ftp/publico -s /bin/bash invitado_ftp
 
-if ! id editor_web &>/dev/null; then
-    useradd -m -s /bin/bash -g ftp_editores editor_web
-fi
+# Asignar directorios personales y grupos
+usermod -d /var/www/html -s /bin/bash -aG ftp_admins admin_web
+usermod -d /home/editor_web/ftp -s /bin/bash -aG ftp_editores editor_web
+usermod -d /srv/ftp/publico -s /bin/bash -aG ftp_invitados invitado_ftp
 
-if ! id invitado_ftp &>/dev/null; then
-    useradd -m -s /bin/bash -g ftp_invitados invitado_ftp
-fi
-
-# Asegurar los grupos principales
-usermod -g ftp_admins admin_web
-usermod -g ftp_editores editor_web
-usermod -g ftp_invitados invitado_ftp
-
-# 4. Crear directorios
+# Preparar directorio del administrador
 mkdir -p /var/www/html
-mkdir -p /home/editor_web/ftp
-mkdir -p /srv/ftp/publico
-
-# 5. Configurar directorio del administrador
-chown -R admin_web:ftp_admins /var/www/html
-chmod -R 775 /var/www/html
+chown root:ftp_admins /var/www/html
 chmod 2775 /var/www/html
 
-# 6. Configurar directorio del editor
-usermod -d /home/editor_web/ftp editor_web
-chown -R editor_web:ftp_editores /home/editor_web/ftp
+# Preparar directorio del editor
+mkdir -p /home/editor_web/ftp
+chown editor_web:ftp_editores /home/editor_web/ftp
 chmod 755 /home/editor_web/ftp
 
-# 7. Configurar directorio del invitado
-usermod -d /srv/ftp/publico invitado_ftp
+# Preparar directorio público del invitado
+mkdir -p /srv/ftp/publico
 chown root:root /srv/ftp/publico
 chmod 755 /srv/ftp/publico
 
-echo "Bienvenido al directorio publico del servidor FTP." > /srv/ftp/publico/bienvenida.txt
-echo "<h1>Ejemplo de pagina web</h1>" > /srv/ftp/publico/ejemplo.html
+# Crear archivos de ejemplo para el invitado
+echo "Bienvenida al servidor FTP de Gabriela Martinez" > /srv/ftp/publico/bienvenida.txt
+echo "<h1>Archivo público de prueba</h1>" > /srv/ftp/publico/ejemplo.html
+chmod 644 /srv/ftp/publico/*
 
-chown root:root /srv/ftp/publico/bienvenida.txt
-chown root:root /srv/ftp/publico/ejemplo.html
-chmod 644 /srv/ftp/publico/bienvenida.txt
-chmod 644 /srv/ftp/publico/ejemplo.html
-
-# 8. Configurar excepcion chroot del administrador
+# Crear lista de usuarios excluidos del chroot
 echo "admin_web" > /etc/vsftpd.chroot_list
+chmod 600 /etc/vsftpd.chroot_list
 
-# 9. Configurar vsftpd
+# Guardar copia de la configuración anterior
+if [ -f /etc/vsftpd.conf ]; then
+    cp /etc/vsftpd.conf /etc/vsftpd.conf.copia
+fi
+
+# Configurar vsftpd
 cat > /etc/vsftpd.conf <<'EOF'
 listen=YES
 listen_ipv6=NO
@@ -96,22 +82,23 @@ pasv_max_port=30009
 pasv_address=192.168.56.106
 EOF
 
-# 10. Configurar firewall
+# Configurar el cortafuegos
 ufw allow OpenSSH
 ufw allow 20/tcp
 ufw allow 21/tcp
 ufw allow 30000:30009/tcp
 ufw --force enable
 
-# 11. Activar y reiniciar el servicio
+# Activar el servidor FTP
 systemctl enable vsftpd
 systemctl restart vsftpd
 
 echo ""
-echo "=== INSTALACION FINALIZADA ==="
-echo "Recuerda establecer las contrasenas de los usuarios con:"
-echo "sudo passwd admin_web"
-echo "sudo passwd editor_web"
-echo "sudo passwd invitado_ftp"
+echo "=== CONFIGURACION COMPLETADA ==="
+echo "Usuarios creados: admin_web, editor_web, invitado_ftp"
+echo "Grupos creados: ftp_admins, ftp_editores, ftp_invitados"
+echo "Servidor FTP: 192.168.56.106"
+echo "Puerto: 21"
+echo "Rango pasivo: 30000-30009"
 echo ""
-echo "Servidor FTP configurado para PR0201."
+echo "IMPORTANTE: establece ahora las tres contraseñas con passwd."

@@ -75,12 +75,12 @@
 - [x] README.md con documentación del proyecto.
 - [x] CHECKLIST.md con requisitos y evidencias.
 - [x] Carpeta images con las capturas.
-- [ ] Script de instalación definitivo.
+- [x] Script de instalación definitivo.
 - [x] Archivo .env.example.
 - [x] Archivo .gitignore para excluir .env.
 
 ## 7. Pendiente de revisión final
 
-- [ ] Comprobar el contenido definitivo del script.
-- [ ] Revisar que todas las capturas estén correctamente subidas.
-- [ ] Revisar el repositorio completo antes de compartirlo.
+- [x] Comprobar el contenido definitivo del script.
+- [x] Revisar que todas las capturas estén correctamente subidas.
+- [x] Revisar el repositorio completo antes de compartirlo.

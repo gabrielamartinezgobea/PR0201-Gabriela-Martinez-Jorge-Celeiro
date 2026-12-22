@@ -101,16 +101,19 @@ La carpeta `images` contiene las capturas de las pruebas realizadas y `scripts` 
 
 ## 8. Instalación
 
-El script de instalación se encuentra en `scripts/ftp-install.sh`.
+El script de instalación se encuentra en la carpeta `scripts/ftp-install.sh`.
 
-Para ejecutarlo en Ubuntu Server:
+Para ejecutarlo en Ubuntu Server, primero hay que acceder a la carpeta `scripts` y después ejecutar:
 
 ```bash
+cd scripts
 chmod +x ftp-install.sh
 sudo ./ftp-install.sh
 ```
 
-Las contraseñas se configuran durante la instalación y no se incluyen en el repositorio.
+El script instala y configura vsftpd, crea los grupos y usuarios, establece los directorios y permisos y configura el firewall.
+
+Las contraseñas se establecen por separado mediante el comando `passwd` para cada usuario. No se incluyen contraseñas reales en el repositorio.
 
 ## 9. Conclusión
 
